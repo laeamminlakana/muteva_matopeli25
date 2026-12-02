@@ -3,7 +3,8 @@ import sys
 import random
 from PySide6.QtWidgets import QApplication, QGraphicsView, QGraphicsScene, QMenu
 from PySide6.QtGui import QPainter, QPen, QBrush, QFont, QPixmap
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 
 # vakiot
 CELL_SIZE = 20
@@ -18,6 +19,27 @@ class SnakeGame(QGraphicsView):
         self.setRenderHint(QPainter.Antialiasing)
         self.setSceneRect(0, 0, CELL_SIZE * GRID_WIDTH, CELL_SIZE * GRID_HEIGHT)
 
+        # Ladataan ja skaalataan pelin grafiikat valmiiksi
+        self.bg_pixmap = QPixmap("tausta.png").scaled(GRID_WIDTH * CELL_SIZE, GRID_HEIGHT * CELL_SIZE)
+        self.head_pixmap = QPixmap("pajeet.png").scaled(CELL_SIZE, CELL_SIZE)
+        self.tail_pixmap = QPixmap("kakka.png").scaled(CELL_SIZE, CELL_SIZE)
+        self.food_pixmap = QPixmap("food.png").scaled(CELL_SIZE, CELL_SIZE)
+
+        # Alustetaan taustamusiikki
+        self.player = QMediaPlayer(self)
+        self.audio_output = QAudioOutput(self)
+        self.player.setAudioOutput(self.audio_output)
+        self.player.setSource(QUrl.fromLocalFile("taustamusa.mp3"))
+        self.audio_output.setVolume(0.5)
+        self.player.setLoops(QMediaPlayer.Infinite)
+
+        # Alustetaan syömisääniefekti (nom.mp3)
+        self.eat_player = QMediaPlayer(self)
+        self.eat_audio_output = QAudioOutput(self)
+        self.eat_player.setAudioOutput(self.eat_audio_output)
+        self.eat_player.setSource(QUrl.fromLocalFile("nom.mp3"))
+        self.eat_audio_output.setVolume(0.8)
+
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_game)
         
@@ -26,11 +48,11 @@ class SnakeGame(QGraphicsView):
         self.init_screen()
 
     def init_screen(self):
-        bg_pixmap = QPixmap("alku.png")
-        bg_pixmap = bg_pixmap.scaled(GRID_WIDTH * CELL_SIZE, GRID_HEIGHT * CELL_SIZE)
-        self.scene().addPixmap(bg_pixmap)
+        alku_pixmap = QPixmap("alku.png").scaled(GRID_WIDTH * CELL_SIZE, GRID_HEIGHT * CELL_SIZE)
+        self.scene().addPixmap(alku_pixmap)
 
-        start_text = self.scene().addText("Press any key to start", QFont("Arial", 18))
+        start_text = self.scene().addText("Press any key to start", QFont("Arial", 18, QFont.Bold))
+        start_text.setDefaultTextColor(Qt.yellow) # Tekstin väri keltaiseksi
         text_width = start_text.boundingRect().width()
         text_x = (self.width() - text_width) / 5
         start_text.setPos(text_x, GRID_HEIGHT * CELL_SIZE / 2)
@@ -38,13 +60,13 @@ class SnakeGame(QGraphicsView):
     def keyPressEvent(self, event):
         key = event.key()
 
-        # starting game by button
+        # starting game by button (ei voi aloittaa nuolinäppäimillä)
         if not self.game_started:
-            if key == event.key():
+            if key not in (Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down):
                 self.game_started = True
                 self.scene().clear()
                 self.start_game()
-                return
+            return
 
         if key in (Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down):
             # päivitetään suunta vain jos se ei ole vastakkainen valitulle suunnalle
@@ -56,6 +78,14 @@ class SnakeGame(QGraphicsView):
                 self.direction = key
             elif key == Qt.Key_Down and self.direction != Qt.Key_Up:
                 self.direction = key
+
+    def spawn_food(self):
+        while True:
+            x = random.randint(0, GRID_WIDTH - 1)
+            y = random.randint(0, GRID_HEIGHT - 1)
+            if (x, y) not in self.snake:
+                self.food = (x, y)
+                break
 
     def update_game(self):
         head_x, head_y = self.snake[0]
@@ -71,20 +101,41 @@ class SnakeGame(QGraphicsView):
 
         self.snake.insert(0, new_head)
         
-        self.snake.pop()
+        # Tarkistetaan osuiko pää ruokaan
+        if new_head == self.food:
+            self.eat_player.setPosition(0)
+            self.eat_player.play()
+            self.spawn_food()
+        else:
+            self.snake.pop()
 
         self.print_game()
 
     def print_game(self):
         self.scene().clear()
 
-        for segment in self.snake:
+        # Piirretään pelin taustakuva
+        self.scene().addPixmap(self.bg_pixmap)
+
+        # Piirretään ruoka
+        food_x, food_y = self.food
+        food_item = self.scene().addPixmap(self.food_pixmap)
+        food_item.setPos(food_x * CELL_SIZE, food_y * CELL_SIZE)
+
+        # Piirretään mato: ensimmäinen osa (indeksi 0) on pää, loput ovat häntää
+        for i, segment in enumerate(self.snake):
             x, y = segment
-            self.scene().addRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE, QPen(Qt.black), QBrush(Qt.black))
+            if i == 0:
+                item = self.scene().addPixmap(self.head_pixmap)
+            else:
+                item = self.scene().addPixmap(self.tail_pixmap)
+            item.setPos(x * CELL_SIZE, y * CELL_SIZE)
         
     def start_game(self):
         self.direction = Qt.Key_Right
         self.snake = [(5, 5), (5, 6), (5, 7)]
+        self.spawn_food()
+        self.player.play()
         self.timer.start(300)
 
 def main():
