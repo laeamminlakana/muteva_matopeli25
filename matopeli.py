@@ -43,7 +43,7 @@ class SnakeGame(QGraphicsView):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_game)
         
-        # starting game by button
+         # starting game by button
         self.game_started = False
         self.init_screen()
 
@@ -98,6 +98,11 @@ class SnakeGame(QGraphicsView):
             new_head = (head_x, head_y - 1)
         elif self.direction == Qt.Key_Down:
             new_head = (head_x, head_y + 1)
+        # board limits
+        if new_head in self.snake or not (0 <= new_head[0] < GRID_WIDTH) or not (0 <= new_head[1] < GRID_HEIGHT):
+            self.timer.stop()
+            return
+
 
         self.snake.insert(0, new_head)
         
@@ -137,6 +142,10 @@ class SnakeGame(QGraphicsView):
         self.spawn_food()
         self.player.play()
         self.timer.start(300)
+        self.score = 0
+
+
+
 
 def main():
     app = QApplication(sys.argv)
