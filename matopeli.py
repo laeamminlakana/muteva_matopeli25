@@ -2,7 +2,7 @@
 import sys
 import random
 from PySide6.QtWidgets import QApplication, QGraphicsView, QGraphicsScene, QMenu
-from PySide6.QtGui import QPainter, QPen, QBrush, QFont
+from PySide6.QtGui import QPainter, QPen, QBrush, QFont, QPixmap
 from PySide6.QtCore import Qt, QTimer
 
 # vakiot
@@ -21,10 +21,31 @@ class SnakeGame(QGraphicsView):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_game)
         
-        self.start_game()
+         # starting game by button
+        self.game_started = False
+        self.init_screen()
+
+    def init_screen(self):
+        bg_pixmap = QPixmap("alku.png")
+        bg_pixmap = bg_pixmap.scaled(GRID_WIDTH * CELL_SIZE, GRID_HEIGHT * CELL_SIZE)
+        self.scene().addPixmap(bg_pixmap)
+
+        start_text = self.scene().addText("Press any key to start", QFont("Arial", 18))
+        text_width = start_text.boundingRect().width()
+        text_x = (self.width() - text_width) / 5
+        start_text.setPos(text_x, GRID_HEIGHT * CELL_SIZE / 2)
 
     def keyPressEvent(self, event):
         key = event.key()
+
+           # starting game by button
+        if not self.game_started:
+            if key == event.key():
+                self.game_started = True
+                self.scene().clear()
+                self.start_game()
+                return
+        
         if key in (Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down):
             # päivitetään suunta vain jos se ei ole vastakkainen valitulle suunnalle
             if key == Qt.Key_Left and self.direction != Qt.Key_Right:
