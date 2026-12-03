@@ -143,6 +143,11 @@ class SnakeGame(QGraphicsView):
             self.eat_player.setPosition(0)
             self.eat_player.play()
             self.spawn_food()
+            self.score += 1
+            if self.score == self.level_limit:
+                self.level_limit += 5
+                self.timer_delay *= 0.9
+                self.timer.setInterval(self.timer_delay)
         else:
             self.snake.pop()
 
@@ -173,8 +178,10 @@ class SnakeGame(QGraphicsView):
         self.snake = [(5, 5), (5, 6), (5, 7)]
         self.spawn_food()
         self.player.play()
-        self.timer.start(300)
         self.score = 0
+        self.level_limit = 5
+        self.timer_delay = 300
+        self.timer.start(self.timer_delay)
 
 
 
