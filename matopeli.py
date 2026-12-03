@@ -24,6 +24,7 @@ class SnakeGame(QGraphicsView):
         self.head_pixmap = QPixmap("pajeet.png").scaled(CELL_SIZE, CELL_SIZE)
         self.tail_pixmap = QPixmap("kakka.png").scaled(CELL_SIZE, CELL_SIZE)
         self.food_pixmap = QPixmap("food.png").scaled(CELL_SIZE, CELL_SIZE)
+        self.curry_pixmap = QPixmap("curry.png").scaled(GRID_WIDTH * CELL_SIZE, GRID_HEIGHT * CELL_SIZE)
 
         # Alustetaan taustamusiikki
         self.player = QMediaPlayer(self)
@@ -40,6 +41,13 @@ class SnakeGame(QGraphicsView):
         self.eat_player.setSource(QUrl.fromLocalFile("nom.mp3"))
         self.eat_audio_output.setVolume(0.8)
 
+        # Alustetaan kuoleman ääniefekti (dead.mp3)
+        self.dead_player = QMediaPlayer(self)
+        self.dead_audio_output = QAudioOutput(self)
+        self.dead_player.setAudioOutput(self.dead_audio_output)
+        self.dead_player.setSource(QUrl.fromLocalFile("dead.mp3"))
+        self.dead_audio_output.setVolume(0.8)
+
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_game)
         
@@ -52,7 +60,7 @@ class SnakeGame(QGraphicsView):
         self.scene().addPixmap(alku_pixmap)
 
         start_text = self.scene().addText("Press any key to start", QFont("Arial", 18, QFont.Bold))
-        start_text.setDefaultTextColor(Qt.yellow) # Tekstin väri keltaiseksi
+        start_text.setDefaultTextColor(Qt.yellow)
         text_width = start_text.boundingRect().width()
         text_x = (self.width() - text_width) / 5
         start_text.setPos(text_x, GRID_HEIGHT * CELL_SIZE / 2)
@@ -87,6 +95,23 @@ class SnakeGame(QGraphicsView):
                 self.food = (x, y)
                 break
 
+    def game_over(self):
+        self.timer.stop()
+        self.player.stop()
+        self.dead_player.setPosition(0)
+        self.dead_player.play()
+        self.game_started = False
+
+        self.scene().clear()
+        self.scene().addPixmap(self.curry_pixmap)
+
+        # Game over text
+        game_over_text = self.scene().addText("Game Over", QFont("Arial", 24, QFont.Bold))
+        game_over_text.setDefaultTextColor(Qt.yellow)
+        text_width = game_over_text.boundingRect().width()
+        text_x = (self.width() - text_width) / 2
+        game_over_text.setPos(text_x, GRID_HEIGHT * CELL_SIZE / 2)
+
     def update_game(self):
         head_x, head_y = self.snake[0]
 
@@ -103,6 +128,16 @@ class SnakeGame(QGraphicsView):
             self.timer.stop()
             return
 
+
+        # Tarkistetaan osuiko mato pelialueen reunaan tai itseensä
+        new_x, new_y = new_head
+        if (
+            new_x < 0 or new_x >= GRID_WIDTH or
+            new_y < 0 or new_y >= GRID_HEIGHT or
+            new_head in self.snake
+        ):
+            self.game_over()
+            return
 
         self.snake.insert(0, new_head)
         
