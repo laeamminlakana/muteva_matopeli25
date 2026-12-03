@@ -123,10 +123,7 @@ class SnakeGame(QGraphicsView):
             new_head = (head_x, head_y - 1)
         elif self.direction == Qt.Key_Down:
             new_head = (head_x, head_y + 1)
-        # board limits
-        if new_head in self.snake or not (0 <= new_head[0] < GRID_WIDTH) or not (0 <= new_head[1] < GRID_HEIGHT):
-            self.timer.stop()
-            return
+   
 
 
         # Tarkistetaan osuiko mato pelialueen reunaan tai itseensä
